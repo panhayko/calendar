@@ -2,7 +2,7 @@
 
 import type * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import { cn } from "@/lib/utils"
 import {
   Button as ButtonPrimitive,
   Link as LinkPrimitive,
@@ -51,9 +51,9 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  children,
   ...props
 }: Omit<ButtonPrimitiveProps, "className"> &
-  React.RefAttributes<HTMLButtonElement> &
   VariantProps<typeof buttonVariants> & {
     className?: string
   }) {
@@ -64,7 +64,9 @@ function Button({
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
-    />
+    >
+      {children}
+    </ButtonPrimitive>
   )
 }
 
@@ -72,6 +74,7 @@ function LinkButton({
   className,
   variant = "default",
   size = "default",
+  children,
   ...props
 }: Omit<LinkPrimitiveProps, "className"> &
   VariantProps<typeof buttonVariants> & {
@@ -84,7 +87,9 @@ function LinkButton({
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
-    />
+    >
+      {children}
+    </LinkPrimitive>
   )
 }
 

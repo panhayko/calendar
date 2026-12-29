@@ -1,33 +1,40 @@
 import { Suspense } from "react"
 import Link from "next/link"
 import { CalendarPlus, CalendarRange } from "lucide-react"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button, buttonVariants, LinkButton } from "@/components/ui/button"
 import { db } from "@/drizzle/db"
 import { auth } from "@clerk/nextjs/server"
-import { cn } from "cn"
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { cn } from "@/lib/utils"
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardFooter,
+    CardHeader,
+    CardTitle,
+} from "@/components/ui/card"
 import { formatEventDescription } from "@/lib/formatter"
+import { CopyEventButton } from "@/components/CopyEventButton"
 
 export default function EventsPage() {
     return (
-        <>
-            <div className="flex gap-4 items-baseline">
-                <h1 className="text-3xl lg:text-4xl xl:text-5xl font-semibold mb-6">
-                    Events
-                </h1>
-                <Link
-                    href="/events/new"
-                    className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-                >
-                    <CalendarPlus className="size-4 text-white" />
-                    New Event
-                </Link>
+        <div className="mx-auto w-full max-w-6xl px-4 py-6">
+            <div className="mb-6 flex items-center justify-between gap-4">
+                <h1 className="text-2xl font-semibold tracking-tight">Events</h1>
+                <Button size="lg" className="gap-2 whitespace-nowrap px-6 text-base">
+                    <Button size="lg" className="px-6">
+                        <LinkButton href="/events/new" className="inline-flex items-center gap-2 whitespace-nowrap">
+                            <CalendarPlus className="size-5 shrink-0" />
+                            <span>New Event</span>
+                        </LinkButton>
+                    </Button>
+                </Button>
             </div>
 
-            <Suspense fallback={<p>Loading...</p>}>
+            <Suspense fallback={<p className="text-sm text-muted-foreground">Loading...</p>}>
                 <EventsList />
             </Suspense>
-        </>
+        </div >
     )
 }
 
@@ -42,27 +49,23 @@ async function EventsList() {
 
     if (events.length > 0) {
         return (
-            <div className="grid gap-4">
-                {events.map(event => (
-                    <EventCard key={event.id}{...event} />
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {events.map((event) => (
+                    <EventCard key={event.id} {...event} />
                 ))}
             </div>
         )
     }
 
     return (
-        <div className="flex flex-col items-center gap-4">
-            <CalendarRange className="size-16 mx-auto" />
-            <p>
-                You do not have any events yet. Create your first event to get
-                started!
+        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-14 text-center">
+            <CalendarRange className="mb-4 size-14 text-muted-foreground" />
+            <p className="mb-5 max-w-md text-sm text-muted-foreground">
+                You do not have any events yet. Create your first event to get started!
             </p>
-            <Button size="lg" className="text-lg">
-                <Link
-                    href="/events/new"
-                    className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-6 py-3 text-lg font-medium text-primary-foreground hover:bg-primary/90"
-                >
-                    <CalendarPlus className="size-6" />
+            <Button size="lg" >
+                <Link href="/events/new">
+                    <CalendarPlus className="size-5" />
                     New Event
                 </Link>
             </Button>
@@ -88,13 +91,27 @@ function EventCard({
     clerkUserId,
 }: EventCardProps) {
     return (
-        <Card>
-            <CardHeader>
+        <Card className={cn("flex flex-col", !isActive && "border-secondary/50")}>
+            <CardHeader className={cn(!isActive && "opacity-50")}>
                 <CardTitle>{name}</CardTitle>
                 <CardDescription>
-                    {formatEventDescription(durationInMinutes)} ({durationInMinutes} min)
+                    {formatEventDescription(durationInMinutes)}
                 </CardDescription>
             </CardHeader>
+            {description != null && <CardContent className={cn(!isActive && "opacity-50")}>
+                {description}</CardContent>}
+            <CardFooter className="flex justify-end gap-2 mt-auto">
+                {isActive && (
+                    <CopyEventButton variant="outline"
+                        eventId={id}
+                        clerkUserId={clerkUserId}
+                    />
+                )}
+                <Button >
+                    <LinkButton href={`/events/${id}/edit`}
+                    >Edit</LinkButton>
+                </Button>
+            </CardFooter>
         </Card>
     )
 }

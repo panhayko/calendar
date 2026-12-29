@@ -22,6 +22,7 @@ import { Switch } from "../ui/switch"
 import { Button } from "../ui/button"
 
 type EventFormInput = z.input<typeof eventFormSchema>
+type EventFormOutput = z.output<typeof eventFormSchema>
 
 type EventFormProps = {
     event?: {
@@ -36,7 +37,7 @@ type EventFormProps = {
 export function EventForm({ event }: EventFormProps) {
     const [isDeletePending, startDeleteTransition] = useTransition()
 
-    const form = useForm<EventFormInput>({
+    const form = useForm<EventFormInput, unknown, EventFormOutput>({
         resolver: zodResolver(eventFormSchema),
         defaultValues: event
             ? {
@@ -53,14 +54,13 @@ export function EventForm({ event }: EventFormProps) {
             },
     })
 
-    async function onSubmit(values: EventFormInput) {
+    async function onSubmit(values: EventFormOutput) {
         form.clearErrors("root")
 
         const parsed = eventFormSchema.safeParse(values)
         if (!parsed.success) {
             return
         }
-
         const action = event ? updateEvent.bind(null, event.id) : createEvent
         const data = await action(parsed.data)
         if (data?.error) {

@@ -1,4 +1,4 @@
-import "use-server"
+import "server-only"
 import { clerkClient } from "@clerk/nextjs/server"
 import { google } from "googleapis"
 import { addMinutes, endOfDay, startOfDay } from "date-fns"
@@ -8,6 +8,7 @@ export async function getCalendarEventTimes(
     { start, end }: { start: Date; end: Date }
 ) {
     const oAuthClient = await getOAuthClient(clerkUserId)
+    if (oAuthClient == null) return []
 
     const events = await google.calendar("v3").events.list({
         calendarId: "primary",
@@ -60,6 +61,10 @@ export async function createCalendarEvent({
     eventName: string
 }) {
     const oAuthClient = await getOAuthClient(clerkUserId)
+    if (oAuthClient == null) {
+        throw new Error("Google Calendar is not connected for this user")
+    }
+
     const calendarUser = await (await clerkClient()).users.getUser(clerkUserId)
 
     if (calendarUser.primaryEmailAddress == null) {
@@ -94,22 +99,32 @@ export async function createCalendarEvent({
 }
 
 async function getOAuthClient(clerkUserId: string) {
-    const token = await (await clerkClient()).users.getUserOauthAccessToken(
-        clerkUserId,
-        "oauth_google"
-    )
+    try {
+        const client = await clerkClient()
+        const response: unknown = await client.users.getUserOauthAccessToken(
+            clerkUserId,
+            "oauth_google"
+        )
 
-    if (token.data.length === 0 || token.data[0].token == null) {
-        throw new Error("Google OAuth access token not found for user")
+        const rawTokens = Array.isArray(response)
+            ? response
+            : (response as { data?: Array<{ token?: string }> } | null)?.data
+
+        const accessToken = rawTokens?.[0]?.token
+        if (!accessToken) {
+            return null
+        }
+
+        const oauthClient = new google.auth.OAuth2(
+            process.env.GOOGLE_OAUTH_CLIENT_ID,
+            process.env.GOOGLE_OAUTH_CLIENT_SECRET,
+            process.env.GOOGLE_OAUTH_REDIRECT_URL
+        )
+
+        oauthClient.setCredentials({ access_token: accessToken })
+
+        return oauthClient
+    } catch {
+        return null
     }
-
-    const client = new google.auth.OAuth2(
-        process.env.GOOGLE_OAUTH_CLIENT_ID,
-        process.env.GOOGLE_OAUTH_CLIENT_SECRET,
-        process.env.GOOGLE_OAUTH_REDIRECT_URL
-    )
-
-    client.setCredentials({ access_token: token.data[0].token })
-
-    return client
 }

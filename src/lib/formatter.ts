@@ -12,7 +12,16 @@ export function formatTimezoneOffset(timezone: string) {
     return new Intl.DateTimeFormat(undefined, {
         timeZone: timezone,
         timeZoneName: "shortOffset"
-    }).formatToParts(new Date()).find(part=>part.type ==
+    }).formatToParts(new Date()).find(part => part.type ==
         "timeZoneName")?.value
-    
+}
+
+export function formatDate(
+    date: Date,
+    options?: Intl.DateTimeFormatOptions
+) {
+    return new Intl.DateTimeFormat(undefined, {
+        dateStyle: "medium",
+        ...options,
+    }).format(date)
 }
